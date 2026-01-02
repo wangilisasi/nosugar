@@ -1,9 +1,12 @@
 package com.example.nosugar30
 
+
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -23,13 +26,13 @@ import com.example.nosugar30.ui.navigation.Screen
 import com.example.nosugar30.ui.navigation.bottomNavItems
 import com.example.nosugar30.ui.screens.HomeScreen
 import com.example.nosugar30.ui.screens.MotivationScreen
-import com.example.nosugar30.ui.screens.ProgressScreen
 import com.example.nosugar30.ui.theme.NoSugar30Theme
 import com.example.nosugar30.viewmodel.ChallengeViewModel
 
 class MainActivity : ComponentActivity() {
     private val viewModel: ChallengeViewModel by viewModels()
 
+    @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -40,25 +43,32 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun MainApp(viewModel: ChallengeViewModel) {
     val navController = rememberNavController()
+
     Scaffold(
         bottomBar = {
             NavigationBar {
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentDestination = navBackStackEntry?.destination
+
+                // This list now only contains Home and Motivation
                 bottomNavItems.forEach { screen ->
                     NavigationBarItem(
-                        icon = { Icon(screen.icon, contentDescription = null) },
+                        icon = { Icon(screen.icon, contentDescription = screen.label) },
                         label = { Text(screen.label) },
                         selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
                         onClick = {
                             navController.navigate(screen.route) {
+                                // Pop up to the start destination to avoid building up a large back stack
                                 popUpTo(navController.graph.findStartDestination().id) {
                                     saveState = true
                                 }
+                                // Avoid multiple copies of the same destination when reselecting the same item
                                 launchSingleTop = true
+                                // Restore state when reselecting a previously selected item
                                 restoreState = true
                             }
                         }
@@ -68,13 +78,18 @@ fun MainApp(viewModel: ChallengeViewModel) {
         }
     ) { innerPadding ->
         NavHost(
-            navController,
+            navController = navController,
             startDestination = Screen.Home.route,
-            Modifier.padding(innerPadding)
+            modifier = Modifier.padding(innerPadding)
         ) {
-            composable(Screen.Home.route) { HomeScreen(viewModel) }
-            composable(Screen.Progress.route) { ProgressScreen(viewModel) }
-            composable(Screen.Motivation.route) { MotivationScreen(viewModel) }
+            // Route for the Home Dashboard Screen
+            composable(Screen.Home.route) {
+                HomeScreen(viewModel = viewModel)
+            }
+            // Route for the Motivation Screen
+            composable(Screen.Motivation.route) {
+                MotivationScreen(viewModel = viewModel)
+            }
         }
     }
 }

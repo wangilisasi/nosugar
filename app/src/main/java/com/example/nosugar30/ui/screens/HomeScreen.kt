@@ -1,178 +1,142 @@
 package com.example.nosugar30.ui.screens
 
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.nosugar30.ui.components.CalendarView
+import com.example.nosugar30.ui.components.ProgressStats
 import com.example.nosugar30.viewmodel.ChallengeViewModel
-import nl.dionsegijn.konfetti.compose.KonfettiView
-import nl.dionsegijn.konfetti.core.Party
-import nl.dionsegijn.konfetti.core.Position
-import nl.dionsegijn.konfetti.core.emitter.Emitter
-import java.util.concurrent.TimeUnit
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun HomeScreen(viewModel: ChallengeViewModel = viewModel()) {
     val uiState by viewModel.uiState.collectAsState()
-    val showConfetti by viewModel.confettiTrigger.collectAsState()
+    val today = uiState.today
+    val todaysStatus = uiState.todaysStatus
+    val daysByDate = uiState.days.associateBy {
+        Instant.ofEpochMilli(it.date).atZone(ZoneId.systemDefault()).toLocalDate()
+    }
 
-    val currentDay = uiState.currentDayToMark
-    val progress = (uiState.days.count { it.isSugarFree != null }).toFloat() / 30f
-    val animatedProgress by animateFloatAsState(targetValue = progress, label = "progressAnim")
-
+    // Make the entire screen scrollable
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()), // Add this
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
-        if (showConfetti) {
-            KonfettiView(
-                modifier = Modifier.fillMaxSize(),
-                parties = listOf(
-                    Party(
-                        speed = 0f,
-                        maxSpeed = 30f,
-                        damping = 0.9f,
-                        spread = 360,
-                        colors = listOf(0xfce18a, 0xff726d, 0xf4306d, 0xb48def),
-                        emitter = Emitter(duration = 100, TimeUnit.MILLISECONDS).max(100),
-                        position = Position.Relative(0.5, 0.3)
-                    )
-                )
-            )
-            viewModel.consumeConfettiTrigger() // Reset the trigger
-        }
-
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            elevation = CardDefaults.cardElevation(4.dp)
-        ) {
+        // --- Today's Status Section (Top) ---
+        Card(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = "“${uiState.motivation}”",
+                text = uiState.motivation,
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(16.dp)
             )
         }
-
         Spacer(modifier = Modifier.height(32.dp))
 
-        if (currentDay != null) {
-            Text(
-                text = "Day $currentDay of 30",
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "Did you stay sugar-free today?",
-                style = MaterialTheme.typography.headlineSmall
-            )
-            Spacer(modifier = Modifier.height(24.dp))
-            DayToggle(
-                onSuccess = { viewModel.updateDayStatus(currentDay, true) },
-                onFailure = { viewModel.updateDayStatus(currentDay, false) }
-            )
-        } else if (uiState.challengeComplete) {
-            Text(
-                text = "Congratulations!",
-                style = MaterialTheme.typography.displayMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "You completed the 30-day challenge!",
-                style = MaterialTheme.typography.headlineSmall
-            )
-        } else {
-            Text(
-                text = "Loading challenge...",
-                style = MaterialTheme.typography.headlineSmall
-            )
-        }
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceAround
-        ) {
-            StatCard(label = "Total Sugar-Free", value = uiState.totalSugarFreeDays.toString())
-            StatCard(label = "Current Streak", value = uiState.currentStreak.toString())
-        }
-    }
-}
-
-@Composable
-fun DayToggle(onSuccess: () -> Unit, onFailure: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text("No", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Switch(
-            checked = false, // Visual only, actions handle logic
-            onCheckedChange = { if (it) onSuccess() else onFailure() },
-            modifier = Modifier.padding(horizontal = 16.dp)
-                .size(width = 80.dp, height = 40.dp)
+        Text(
+            text = today.format(DateTimeFormatter.ofPattern("MMMM d")),
+            style = MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.Bold
         )
-        Text("Yes!", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "Did you stay sugar-free today?",
+            style = MaterialTheme.typography.headlineSmall
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+
+        if (todaysStatus != null) {
+            StatusIndicator(isSuccess = todaysStatus)
+        } else {
+            ActionButtons(onYes = { viewModel.updateTodayStatus(true) },
+                onNo = { viewModel.updateTodayStatus(false) })
+        }
+
+        // --- Divider ---
+        Divider(modifier = Modifier.padding(vertical = 32.dp))
+
+        // --- Monthly Progress Section (Bottom) ---
+
+        Spacer(modifier = Modifier.height(24.dp))
+        CalendarView(
+            yearMonth = uiState.currentMonth,
+            daysData = daysByDate
+        )
+        ProgressStats(uiState = uiState)
     }
 }
 
+@Composable
+private fun StatusIndicator(isSuccess: Boolean) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(
+            imageVector = if (isSuccess) Icons.Default.Check else Icons.Default.Close,
+            contentDescription = "Status",
+            modifier = Modifier.size(64.dp),
+            tint = if (isSuccess) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+        )
+        Text(
+            text = if (isSuccess) "Great job!" else "Tomorrow is a new day.",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(top = 8.dp)
+        )
+    }
+}
 
 @Composable
-fun StatCard(label: String, value: String) {
-    Card(
-        modifier = Modifier.padding(8.dp),
-        elevation = CardDefaults.cardElevation(2.dp)
+private fun ActionButtons(onYes: () -> Unit, onNo: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Button(
+            onClick = onYes,
+            modifier = Modifier
+                .height(50.dp)
+                .weight(1f)
         ) {
-            Text(text = label, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Text("Yes")
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        OutlinedButton(
+            onClick = onNo,
+            modifier = Modifier
+                .height(50.dp)
+                .weight(1f)
+        ) {
+            Text("No")
         }
     }
 }
 
+@RequiresApi(Build.VERSION_CODES.O)
 @Preview(showBackground = true)
 @Composable
 fun HomeScreenPreview() {
-    // In a real app, you might use a fake ViewModel for previews
     HomeScreen()
 }

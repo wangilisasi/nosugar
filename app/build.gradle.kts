@@ -31,6 +31,10 @@ android {
         }
     }
     compileOptions {
+        // Flag to enable support for newer Java language features.
+        isCoreLibraryDesugaringEnabled = true
+
+
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
@@ -81,6 +85,8 @@ dependencies {
     // Bonus: Confetti Animation
     implementation("nl.dionsegijn:konfetti-compose:2.0.2")
 
-    //Hilt
+
+    // Add this dependency for API desugaring
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.0.4")
 
 }

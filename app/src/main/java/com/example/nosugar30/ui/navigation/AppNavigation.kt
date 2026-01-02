@@ -9,12 +9,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Screen(val route: String, val label: String, val icon: ImageVector) {
     object Home : Screen("home", "Home", Icons.Default.CheckCircle)
-    object Progress : Screen("progress", "Progress", Icons.Default.DateRange)
+    //object Progress : Screen("progress", "Progress", Icons.Default.DateRange)
     object Motivation : Screen("motivation", "Motivation", Icons.Default.Favorite)
 }
 
 val bottomNavItems = listOf(
     Screen.Home,
-    Screen.Progress,
     Screen.Motivation
 )
